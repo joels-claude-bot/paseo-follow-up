@@ -1,0 +1,1 @@
+- When a question is open and you ask the agent about something else, you now see its answer instead of a short "still waiting" reply.

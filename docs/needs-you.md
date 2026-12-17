@@ -299,7 +299,9 @@ Queued with when it retries, Retrying, Failed with **Retry**, Not sent) and clea
   `hook-state/replied-<agent>.json` (`server/replied-open.ts`), which drops an id the moment its question or card
   settles. `card` means the card the developer wrote to, so it is noted and named only while that card asks
   (`cardHoldsRow`, never the fallback "It didn't say what it needs from you") and never after a turn that called
-  `needs_you` (invariant 432), the one rule `record_answer` "card" also takes it by. The row goes with the card: a developer message keeps an open asking card's Needs-you row on Home, the
+  `needs_you` (invariant 432), the one rule `record_answer` "card" also takes it by. A question the turn's own
+  `needs_you` linked (`questions: ["Q7"]`, or a decision it matched) isn't named either: the developer was just told
+  it's open, and the check's continuation would hide the agent's answer. The row goes with the card: a developer message keeps an open asking card's Needs-you row on Home, the
   side panel, the sidebar and the badge (`cardHoldsRow`), shown with its running mark while the agent works on that
   message, until Done, the card's Reply or `record_answer` settles it. A card stored as "You replied" while its question is open reads open (`shownBrief`), and the one-time
   repair `reopen-collapsed-briefs-2` reopens it on the server. 2026-12-06: an unrelated message collapsed a card to
