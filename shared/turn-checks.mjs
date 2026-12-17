@@ -153,7 +153,9 @@ export function pickNudges(entries, receipt, now) {
  * - due: the tracked agent's due tasks (pickNudges).
  * - stillOpen: questions the agent's card links that are still open after the developer wrote free text this turn
  *   (invariant 280); only for the agent that owns the card (a main or root agent), and the line names them. "card"
- *   (the card itself, no stored question) is dropped once the turn called needs_you (invariant 432).
+ *   (the card itself, no stored question) is dropped once the turn called needs_you (invariant 432), and so is each
+ *   question in `linked`, the ids this turn's needs_you linked (its record's questionIds): the turn already told the
+ *   developer they're open, so naming them again only buries the agent's answer under a continuation (#928).
  */
 /**
  * The paths `git status --porcelain=v2 --branch` names (changed, renamed, unmerged, untracked), so a fingerprint can
@@ -247,8 +249,11 @@ export function turnEndDecision(f) {
     && (f.trigger === "hook" || f.developerTurn === true);
   const picked = tracked && f.due?.length ? pickNudges(f.due, f.receipt ?? {}, f.now) : { lines: [], receipt: null };
   // no-record-answer-loop (invariant 432): "card" is the card the developer wrote to; a turn that called needs_you
-  // replaced it, so there is nothing left to record. Stored questions outlive the card and stay named (invariant 280).
-  const stillOpen = f.role !== "contributor" && f.role !== "recovery" && (f.role === "main" || f.root) && Array.isArray(f.stillOpen) ? f.stillOpen.filter(id => id !== "card" || !f.needsYouCalled) : [];
+  // replaced it, so there is nothing left to record. Stored questions outlive the card and stay named (invariant 280),
+  // except those this turn's needs_you linked: the agent just told the developer they're open (#928).
+  const linked = Array.isArray(f.linked) ? f.linked : [];
+  const stillOpenId = id => id === "card" ? !f.needsYouCalled : !linked.includes(id);
+  const stillOpen = f.role !== "contributor" && f.role !== "recovery" && (f.role === "main" || f.root) && Array.isArray(f.stillOpen) ? f.stillOpen.filter(stillOpenId) : [];
   // coordination: an agent that owns tasks handed to it, after a turn that did work and told nobody where they stand.
   const owns = (f.ownerTasks?.length || f.ownerDue?.length) && f.changed && !f.reported && !f.bookkeeping && f.startedAt > 0;
   const lines = owns && f.ownerTasks?.length ? pickOwnerLines(f.ownerTasks, f.ownerReceipt?.lines ?? {}, f.startedAt, f.now) : { lines: [], receipt: null };

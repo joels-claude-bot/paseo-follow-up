@@ -706,6 +706,7 @@ export default function contribute(server: PluginServerContext) {
         entry, receipt: (receipt ?? {}) as never,
         syncedAt: synced && synced.workspaceId === w.id && typeof synced.at === "number" ? synced.at : null,
         needsYouAt: typeof called?.at === "number" ? called.at : null,
+        needsYouQuestionIds: Array.isArray(called?.questionIds) ? called.questionIds : [],
         nudge: settings.enable_inbox === true && settings.enable_brief_nudge === true && !inbox.pendingPermissions().includes(agentId),
         stillOpen: w.mainAgentId === agentId ? stillOpenAfterReply(repliedOpen.get(agentId), startedAt, w.questions, items, cardHoldsRow(await inbox.brief(agentId))) : [],
       };

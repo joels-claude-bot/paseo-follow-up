@@ -33,6 +33,8 @@ export type TurnEndFacts = {
   now: number;
   /** Invariant 280: questions the agent's card links, still open after the developer's free text this turn. */
   stillOpen?: readonly string[];
+  /** The questions this turn's needs_you linked (its record's questionIds): not named in stillOpen again (#928). */
+  linked?: readonly string[];
   /** coordination: tasks handed to this agent (scopes.json owners), the owned ones that came due, and their receipt. */
   ownerTasks?: readonly OwnedLine[];
   ownerDue?: readonly DueLine[];

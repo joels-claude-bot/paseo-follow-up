@@ -42,6 +42,8 @@ export type TurnEndInput = {
   syncedAt: number | null;
   /** The agent's last needs_you, if any. */
   needsYouAt: number | null;
+  /** The questions that needs_you linked (its record's questionIds); they count only when it was this turn's (#928). */
+  needsYouQuestionIds?: readonly string[];
   /** The inbox and its nudge are on, and this agent has no permission prompt showing. */
   nudge: boolean;
   receipt: NudgeReceipt;
@@ -103,14 +105,16 @@ export function turnEndCheck(i: TurnEndInput): { text: string | null; receipt: N
   // The reply to our own message is never checked (the loop guard that survives a restart).
   if (prompt === "turn-end") return { text: null, receipt: null };
   const since = i.startedAt ?? i.now;
+  const needsYouThisTurn = i.needsYouAt !== null && i.needsYouAt >= since;
   // The one turn-end decision (shared/turn-checks.mjs), the Stop hook's too. The event costs the agent a whole turn, so
   // the needs_you nudge follows only a turn the developer started; every tracked main agent is a root agent.
   const d = turnEndDecision({
     trigger: "event", role: i.entry.role, root: i.entry.role === "main", nudgeOn: i.nudge, developerTurn: prompt === "developer",
     changed: changedSomething(i.items), synced: i.syncedAt !== null && i.syncedAt >= since,
     // An open outside ask from this agent counts as asked on every turn (one-decision-one-card).
-    needsYouCalled: i.needsYouAt !== null && i.needsYouAt >= since, askedElsewhere: askedElsewhere(i.items) || !!(i.entry.run?.open && i.entry.run.asks.length), bookkeeping: i.bookkeeping === true,
+    needsYouCalled: needsYouThisTurn, askedElsewhere: askedElsewhere(i.items) || !!(i.entry.run?.open && i.entry.run.asks.length), bookkeeping: i.bookkeeping === true,
     due: i.entry.due ?? [], receipt: i.receipt, now: i.now, stillOpen: i.stillOpen ?? [],
+    linked: needsYouThisTurn ? i.needsYouQuestionIds ?? [] : [],
   });
   const told = i.instructions ? `${INSTRUCTIONS_LEAD}\n\n${i.instructions}` : null;
   if (!d.any) return told ? { text: `${TURN_END_PREFIX} nothing is due now; stop without repeating your reply.\n\n${told}`, receipt: null } : { text: null, receipt: null };

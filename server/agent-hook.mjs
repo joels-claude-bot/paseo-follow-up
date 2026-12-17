@@ -203,7 +203,7 @@ export function stopDecision({ workspace, contributor, root, brief, agentId, tur
     // Invariant 203: a turn that settled its batch (acknowledge_batch completed or blocked) already told the developer
     // what happened, so it draws no needs_you nudge either: no forced continuation after a repair that reported back.
     needsYouCalled: !!(called && called.at >= startedAt) || !!(settled && settled.at >= startedAt), askedElsewhere: !!(turn?.askedAt && turn.askedAt >= startedAt) || askedRun, bookkeeping,
-    due, receipt, now, stillOpen: repliedStillOpen(replied, turn, contributor),
+    due, receipt, now, stillOpen: repliedStillOpen(replied, turn, contributor), linked: linkedThisTurn(called, startedAt),
     // coordination: tasks handed to this agent; a turn that told another agent where they stand says nothing of them.
     ownerTasks: owner?.tasks ?? [], ownerDue: owner?.due ?? [], ownerReceipt, startedAt,
     reported: !!(turn?.reportedAt && turn.reportedAt >= startedAt),
@@ -220,6 +220,15 @@ export function repliedStillOpen(replied, turn, contributor) {
   if (contributor || !startedAt || !replied || !Array.isArray(replied.ids) || typeof replied.at !== "number") return [];
   if (replied.at < startedAt - 30_000 || (turn.answeredAt && turn.answeredAt >= startedAt)) return [];
   return replied.ids.filter(id => typeof id === "string" && /^(Q\d+|card)$/.test(id));
+}
+/**
+ * The questions this turn's needs_you linked (hook-state/needs-you-<agent>.json's questionIds, written by the worker),
+ * so the turn end doesn't name them again (#928). A record from before the turn started linked nothing in it.
+ */
+export function linkedThisTurn(called, startedAt) {
+  if (!startedAt || !called || typeof called.at !== "number" || called.at < startedAt) return [];
+  if (!Array.isArray(called.questionIds)) return [];
+  return called.questionIds.filter(id => typeof id === "string" && /^Q\d+$/.test(id));
 }
 /** R2: whether the Stop hook nudges this root agent to call needs_you; the provider never decides it. Pure, so every skip is testable. */
 export function shouldNudge({ brief, agentId, contributor, recovery, subagent, stopHookActive, turn, called }) {
